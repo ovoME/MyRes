@@ -181,6 +181,22 @@ namespace MyRes
             };
             lstPresets.DoubleClick += (s, e) => ApplySelectedPreset();
 
+            var ctxMenu = new ContextMenuStrip();
+            var menuRename = new ToolStripMenuItem("重命名");
+            menuRename.Click += (s, e) => RenameSelectedPreset();
+            var menuDelete = new ToolStripMenuItem("删除");
+            menuDelete.Click += (s, e) => DeleteSelectedPreset();
+            ctxMenu.Items.AddRange(new ToolStripItem[] { menuRename, menuDelete });
+            lstPresets.ContextMenuStrip = ctxMenu;
+            lstPresets.MouseDown += (s, e) =>
+            {
+                if (e.Button == MouseButtons.Right)
+                {
+                    int idx = lstPresets.IndexFromPoint(e.Location);
+                    if (idx >= 0) lstPresets.SelectedIndex = idx;
+                }
+            };
+
             var btnApplyPreset = new Button
             {
                 Text = "一键切换选中",
@@ -496,6 +512,62 @@ namespace MyRes
                 if (dlg.ShowDialog(this) == DialogResult.OK && !string.IsNullOrWhiteSpace(txt.Text))
                 {
                     presets[txt.Text.Trim()] = cmbRes.Text.Trim() + "," + cmbDpi.Text.Trim();
+                    SaveIni();
+                    RefreshPresetsList();
+                }
+            }
+        }
+
+        private void RenameSelectedPreset()
+        {
+            if (lstPresets.SelectedIndex < 0) return;
+            int idx = 0;
+            string oldKey = null;
+            foreach (var kv in presets)
+            {
+                if (idx == lstPresets.SelectedIndex)
+                {
+                    oldKey = kv.Key;
+                    break;
+                }
+                idx++;
+            }
+            if (oldKey == null) return;
+
+            using (var dlg = new Form())
+            {
+                dlg.Text = "重命名预设";
+                dlg.Size = new Size(320, 145);
+                dlg.FormBorderStyle = FormBorderStyle.FixedDialog;
+                dlg.MaximizeBox = false;
+                dlg.MinimizeBox = false;
+                dlg.StartPosition = FormStartPosition.CenterParent;
+
+                var lbl = new Label { Text = "新名称:", Location = new Point(15, 15), AutoSize = true };
+                var txt = new TextBox { Text = oldKey, Location = new Point(15, 38), Width = 270 };
+                var btnOk = new Button { Text = "确定", DialogResult = DialogResult.OK, Location = new Point(110, 72), Width = 80 };
+                dlg.Controls.AddRange(new Control[] { lbl, txt, btnOk });
+                dlg.AcceptButton = btnOk;
+
+                if (dlg.ShowDialog(this) == DialogResult.OK && !string.IsNullOrWhiteSpace(txt.Text))
+                {
+                    string newKey = txt.Text.Trim();
+                    if (newKey == oldKey) return;
+                    if (presets.ContainsKey(newKey))
+                    {
+                        MessageBox.Show("该预设名称已存在！", "提示", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                        return;
+                    }
+
+                    // 保持原有顺序重建字典
+                    var updated = new Dictionary<string, string>();
+                    foreach (var kv in presets)
+                    {
+                        updated[kv.Key == oldKey ? newKey : kv.Key] = kv.Value;
+                    }
+                    presets.Clear();
+                    foreach (var kv in updated) presets[kv.Key] = kv.Value;
+
                     SaveIni();
                     RefreshPresetsList();
                 }

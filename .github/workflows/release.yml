@@ -15,19 +15,13 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.13"
-
-      - name: Install PyInstaller
-        run: pip install pyinstaller
-
-      - name: Build MyRes.exe
-        run: python -m PyInstaller --onefile --windowed --name MyRes main.py
+      - name: Build MyRes.exe with C# compiler
+        shell: powershell
+        run: |
+          & "C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /target:winexe /out:MyRes.exe /optimize+ Program.cs
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          files: dist/MyRes.exe
+          files: MyRes.exe
           generate_release_notes: true
